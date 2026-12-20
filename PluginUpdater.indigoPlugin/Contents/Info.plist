@@ -4,7 +4,7 @@
 <dict>
 	<key>PluginVersion</key>
 	<!-- x-release-please-start-version -->
-	<string>0.0.11</string>
+	<string>0.0.12</string>
 	<!-- x-release-please-end -->
 	<key>ServerApiVersion</key>
 	<string>3.4</string>
@@ -16,7 +16,7 @@
 	<string>com.lionsheeptechnology.PluginUpdater</string>
 	<key>CFBundleVersion</key>
 	<!-- x-release-please-start-version -->
-	<string>0.0.11</string>
+	<string>0.0.12</string>
 	<!-- x-release-please-end -->
 	<key>CFBundleURLTypes</key>
 	<array>
