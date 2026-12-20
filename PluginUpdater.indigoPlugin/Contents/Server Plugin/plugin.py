@@ -24,6 +24,7 @@ from updater.repos import (
     updated_overrides,
 )
 from updater.store import store_release
+from updater.summary import summary_lines
 from updater.timer import check_due, interval_hours, last_checked_at
 
 # Plugin preference holding the user's GitHub repository overrides, as JSON keyed by plugin ID
@@ -116,8 +117,8 @@ class Plugin(indigo.PluginBase):
             results = self._check()
         finally:
             self.check_lock.release()
-        pending = sum(1 for r in results if r.has_updates)
-        self.logger.info(f"Checked {len(results)} plugins: {pending} with updates")
+        for line in summary_lines(results):
+            self.logger.info(line)
         return results
 
     def _check(self) -> list[PluginCheck]:

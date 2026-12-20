@@ -23,6 +23,12 @@ def parse_version(text) -> Version | None:
         return None
 
 
+def display_version(text: str) -> str:
+    """A version as written by its source, without a leading "v", so "v2026.5.3" and "2026.5.3" read the same."""
+    text = text.strip()
+    return text[1:] if text[:1] in ("v", "V") and text[1:2].isdigit() else text
+
+
 def is_stable(version: Version) -> bool:
     """
     Whether a version can be offered as an update by default.

@@ -41,10 +41,9 @@ Each item below is one unit of work that can be tested and checked on the server
 - [x] GitHub releases: fetch each repo's release list with `requests`, installed from the plugin's own `requirements.txt` rather than relying on Indigo's copy. Exclude drafts and prereleases by default. Check every plugin with a known repo, because stable releases often reach GitHub before the store.
 - [x] Rate limit: save each release list with its ETag and send it back as `If-None-Match`. A 304 is free only with a token (GitHub's docs); without one, every request counts against the 60 an hour. Confirmed on the server: without a token, a second run that sent saved ETags still used 9 requests for 9 repositories. The token path is covered by unit tests only. Read `X-RateLimit-Remaining`, `X-RateLimit-Reset` and `Retry-After`, send nothing more while limited, and use the saved lists meanwhile. Fetch the longest-unchecked repositories first, so with more than 60 none is starved. Accept an optional GitHub token in plugin preferences. Never log the token.
 - [x] Update options (`updater/updates.py`, tested with the test server's real cases; first seen on the server with the event log summary): from the installed version, the store's latest and the GitHub releases, work out three targets: latest patch, latest minor and latest major. Never offer a version older than or equal to the installed one; the store can lag behind. The store reports only its latest version, so a plugin without a GitHub repo gets one target. When the store's latest and GitHub's latest stable differ, keep both, labelled "Plugin Store" and "GitHub", and let the user pick.
-- [x] Check run: one function runs the inventory, both sources and the update options, and saves the result in the plugin's data folder. The device state and summary read it now; Phase 2 uses it to notify only on changes.
+- [x] Check run: one function runs the inventory, both sources and the update options, and saves the result in the plugin's data folder. The timer reads its time; Phase 2 uses it to notify only on changes.
 - [x] Check timer in `runConcurrentThread`, with the interval set in plugin preferences, and a "Check for updates" action so native Indigo schedules can drive checks too. A *Check automatically* checkbox, on by default, turns the timer off for users who check only from their own schedules. The timer counts from the last check of any kind, saved in `last-check.json`, so restarts don't add checks. A lock lets only one check run at a time.
-- [ ] Log a summary of pending updates to the Indigo event log after each check, showing both sources where they differ.
-- [ ] Expose a pending-update count as a device state for control pages.
+- [x] Log a summary of pending updates to the Indigo event log after each check, showing both sources where they differ.
 
 ## Phase 2 — Notifications
 
@@ -101,6 +100,7 @@ Phase 5 adds features that are useful but not needed for a safe first release.
 - [ ] Show `codesign` status for bundles with native code.
 - [ ] Activity screen: history of checks, installs and rollbacks.
 - [ ] Optional dimmed palette when the phone is in dark mode.
+- [ ] Pending-update count on control pages, as a device state or a variable, if users ask. Dropped from Phase 1: Phase 2's event covers notifications without users creating a device.
 
 ## Open questions and risks
 

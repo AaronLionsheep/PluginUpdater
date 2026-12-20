@@ -1,6 +1,6 @@
 import pytest
 
-from updater.versions import is_stable, parse_version
+from updater.versions import display_version, is_stable, parse_version
 
 
 def v(text):
@@ -115,3 +115,19 @@ def test_malformed_versions_are_unparseable(text):
 def test_non_strings_are_unparseable(value):
     """A missing or wrongly typed version, such as a <real> in Info.plist, gives None instead of raising"""
     assert parse_version(value) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "shown"),
+    [
+        ("v2026.5.3", "2026.5.3"),
+        ("V1.0", "1.0"),
+        ("1.6.2", "1.6.2"),
+        (" v1.0 ", "1.0"),
+        ("v", "v"),
+        ("vNext", "vNext"),
+    ],
+)
+def test_display_version(text, shown):
+    """Versions are shown without a v prefix, so both sources' versions read the same"""
+    assert display_version(text) == shown

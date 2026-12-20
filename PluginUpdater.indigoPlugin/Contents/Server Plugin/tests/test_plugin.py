@@ -9,7 +9,7 @@ OVERRIDES = '{"com.example.a": "fork/a"}'
 def test_plugin_loads(plugin):
     """The plugin starts with the ID and version from Info.plist"""
     assert plugin.pluginId == "com.lionsheeptechnology.PluginUpdater"
-    assert plugin.pluginVersion == "0.0.10"
+    assert plugin.pluginVersion == "0.0.11"
 
 
 def test_auto_check_due_on_first_run(plugin):
