@@ -1,5 +1,10 @@
 <?xml version="1.0"?>
 <MenuItems>
+    <MenuItem id="checkForUpdates">
+        <Name>Check for Updates</Name>
+        <CallbackMethod>check_for_updates_menu</CallbackMethod>
+    </MenuItem>
+    <MenuItem id="sep1" type="separator"/>
     <MenuItem id="logInventory">
         <Name>Log Installed Plugins</Name>
         <CallbackMethod>log_inventory</CallbackMethod>

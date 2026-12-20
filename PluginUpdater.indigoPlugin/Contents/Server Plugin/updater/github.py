@@ -1,12 +1,12 @@
 """The GitHub source: a repository's releases, from the GitHub REST API."""
 
 import json
-import os
 import time
 from datetime import datetime
 
 import requests
 
+from updater.files import save_json
 from updater.releases import GITHUB, Release
 from updater.versions import is_stable, parse_version
 
@@ -59,12 +59,23 @@ def load_cache(path: str) -> dict:
 
 
 def save_cache(path: str, cache: dict) -> None:
-    """Save the release lists, replacing the file in one step so a crash can't leave half a file."""
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    temp = f"{path}.tmp"
-    with open(temp, "w", encoding="utf-8") as f:
-        json.dump(cache, f)
-    os.replace(temp, path)
+    """Save the release lists."""
+    save_json(path, cache)
+
+
+def fetch_all(client: "GitHubClient", repos) -> dict:
+    """
+    Fetch each repository's release list once, longest-unchecked first.
+
+    :return: each repository's release list, or the GitHubError that stopped it
+    """
+    fetched = {}
+    for repo in client.oldest_first(repos):
+        try:
+            fetched[repo] = client.release_data(repo)
+        except GitHubError as exc:
+            fetched[repo] = exc
+    return fetched
 
 
 class GitHubClient:

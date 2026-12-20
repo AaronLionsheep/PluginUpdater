@@ -9,6 +9,7 @@ from updater.github import (
     GitHubClient,
     GitHubError,
     download_url,
+    fetch_all,
     load_cache,
     parse_releases,
     save_cache,
@@ -378,6 +379,37 @@ def test_unreadable_limit_headers_are_ignored():
 
     assert github.remaining is None
     assert github.limited_until == 0
+
+
+@responses.activate
+def test_fetch_all_fetches_each_repo_once_oldest_first():
+    """Each repository is asked once, never-checked first, whatever order plugins list them in"""
+    responses.get(URL, json=[release("v1.0.0")])
+    responses.get(OTHER_URL, json=[release("v2.0.0")])
+    cache = {"owner/repo": {"releases": [], "checked_at": NOW - 60}}
+
+    fetched = fetch_all(
+        client(cache=cache), ["owner/repo", "owner/other", "owner/repo"]
+    )
+
+    assert [call.request.url.split("?")[0] for call in responses.calls] == [
+        OTHER_URL,
+        URL,
+    ]
+    assert fetched["owner/other"][0]["tag_name"] == "v2.0.0"
+    assert fetched["owner/repo"][0]["tag_name"] == "v1.0.0"
+
+
+@responses.activate
+def test_fetch_all_keeps_errors_per_repo():
+    """One repository's error is kept for it, and the others are still fetched"""
+    responses.get(URL, status=404)
+    responses.get(OTHER_URL, json=[])
+
+    fetched = fetch_all(client(), ["owner/repo", "owner/other"])
+
+    assert isinstance(fetched["owner/repo"], GitHubError)
+    assert fetched["owner/other"] == []
 
 
 def test_oldest_first_order():

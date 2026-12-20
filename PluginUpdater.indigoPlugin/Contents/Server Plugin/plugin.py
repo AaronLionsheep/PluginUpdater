@@ -1,11 +1,15 @@
 import os
+from datetime import UTC, datetime
 
 import indigo  # pyright: ignore[reportMissingImports, reportMissingModuleSource]
 import requests
 
+from updater.check import PluginCheck, check_dict, check_plugins
+from updater.files import save_json
 from updater.github import (
     GitHubClient,
     GitHubError,
+    fetch_all,
     load_cache,
     parse_releases,
     save_cache,
@@ -26,6 +30,8 @@ REPOS_PREF = "githubRepos"
 TOKEN_PREF = "githubToken"
 # Saved GitHub release lists, in the plugin's data folder
 RELEASES_CACHE = "github-releases.json"
+# The last check's results, in the plugin's data folder
+LAST_CHECK = "last-check.json"
 
 
 class Plugin(indigo.PluginBase):
@@ -64,29 +70,65 @@ class Plugin(indigo.PluginBase):
         install = indigo.server.getInstallFolderPath()
         return os.path.join(install, "Preferences", "Plugins", self.pluginId)
 
+    def github_client(self, session) -> GitHubClient:
+        """A GitHub client with the saved release lists and the user's token."""
+        return GitHubClient(
+            f"Indigo-PluginUpdater/{self.pluginVersion}",
+            token=self.pluginPrefs.get(TOKEN_PREF, ""),
+            cache=load_cache(os.path.join(self.data_folder, RELEASES_CACHE)),
+            session=session,
+        )
+
+    def finish_github(self, github: GitHubClient):
+        """Save the release lists, and log any rate limiting and the requests left."""
+        save_cache(os.path.join(self.data_folder, RELEASES_CACHE), github.cache)
+        if github.stale:
+            self.logger.warning(
+                f"GitHub's rate limit is used up until {github.limited_until_text()}, so these used their last "
+                f"saved release lists: {', '.join(github.stale)}. A GitHub token in the plugin's preferences "
+                "raises the limit."
+            )
+        if github.remaining is not None:
+            self.logger.info(f"GitHub requests left this hour: {github.remaining}")
+
+    def run_check(self) -> list[PluginCheck]:
+        """Check every third-party plugin for updates, and save the result in the data folder."""
+        with requests.Session() as session:
+            github = self.github_client(session)
+            results = check_plugins(
+                self.installed_plugins(), self.repo_overrides, github
+            )
+        self.finish_github(github)
+        checked_at = datetime.now(UTC).isoformat(timespec="seconds")
+        save_json(
+            os.path.join(self.data_folder, LAST_CHECK), check_dict(checked_at, results)
+        )
+        for result in results:
+            if result.github_error:
+                self.logger.warning(f"{result.name}: {result.github_error}")
+            if result.options is None:
+                self.logger.warning(
+                    f"{result.name}: version {result.installed!r} can't be compared, so it isn't checked"
+                )
+        return results
+
+    def check_for_updates_menu(self, values_dict=None, menu_id=None):
+        """Menu item: check for updates now."""
+        results = self.run_check()
+        pending = sum(1 for r in results if r.has_updates)
+        self.logger.info(f"Checked {len(results)} plugins: {pending} with updates")
+
     def log_github_releases(self, values_dict=None, menu_id=None):
         """Menu item: fetch each plugin's GitHub releases and log what was found."""
         overrides = self.repo_overrides
-        cache_path = os.path.join(self.data_folder, RELEASES_CACHE)
+        plugins = [
+            (info, plugin_repo(info, overrides))
+            for info in third_party(self.installed_plugins())
+        ]
+        plugins = [(info, repo) for info, repo in plugins if repo]
         with requests.Session() as session:
-            github = GitHubClient(
-                f"Indigo-PluginUpdater/{self.pluginVersion}",
-                token=self.pluginPrefs.get(TOKEN_PREF, ""),
-                cache=load_cache(cache_path),
-                session=session,
-            )
-            plugins = [
-                (info, plugin_repo(info, overrides))
-                for info in third_party(self.installed_plugins())
-            ]
-            plugins = [(info, repo) for info, repo in plugins if repo]
-            # Fetch longest-unchecked first, so a rate limit can't starve the same repositories every time
-            fetched = {}
-            for repo in github.oldest_first(repo for _, repo in plugins):
-                try:
-                    fetched[repo] = github.release_data(repo)
-                except GitHubError as exc:
-                    fetched[repo] = exc
+            github = self.github_client(session)
+            fetched = fetch_all(github, [repo for _, repo in plugins])
         for info, repo in plugins:
             data = fetched[repo]
             if isinstance(data, GitHubError):
@@ -102,15 +144,7 @@ class Plugin(indigo.PluginBase):
             self.logger.info(
                 f"{info.pluginDisplayName} ({repo}): {len(releases)} of {len(data)} releases usable, {found}"
             )
-        save_cache(cache_path, github.cache)
-        if github.stale:
-            self.logger.warning(
-                f"GitHub's rate limit is used up until {github.limited_until_text()}, so these used their last "
-                f"saved release lists: {', '.join(github.stale)}. A GitHub token in the plugin's preferences "
-                "raises the limit."
-            )
-        if github.remaining is not None:
-            self.logger.info(f"GitHub requests left this hour: {github.remaining}")
+        self.finish_github(github)
 
     def validatePrefsConfigUi(self, values_dict):
         """Tidy the plugin preferences before Indigo saves them."""

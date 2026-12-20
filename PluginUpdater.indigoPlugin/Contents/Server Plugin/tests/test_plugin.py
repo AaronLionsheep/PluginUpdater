@@ -7,7 +7,7 @@ OVERRIDES = '{"com.example.a": "fork/a"}'
 def test_plugin_loads(plugin):
     """The plugin starts with the ID and version from Info.plist"""
     assert plugin.pluginId == "com.lionsheeptechnology.PluginUpdater"
-    assert plugin.pluginVersion == "0.0.7"
+    assert plugin.pluginVersion == "0.0.8"
 
 
 def test_prefs_strip_token_whitespace(plugin, indigo: IndigoMock):
