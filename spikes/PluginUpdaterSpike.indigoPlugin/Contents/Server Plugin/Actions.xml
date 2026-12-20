@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<Actions>
+    <!-- Reached through /message/com.lionsheeptechnology.PluginUpdaterSpike/http/ -->
+    <Action id="http" uiPath="hidden">
+        <Name>HTTP handler</Name>
+        <CallbackMethod>handle_http</CallbackMethod>
+    </Action>
+</Actions>

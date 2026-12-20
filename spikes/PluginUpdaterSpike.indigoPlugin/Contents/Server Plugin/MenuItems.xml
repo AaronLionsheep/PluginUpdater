@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<MenuItems>
+    <MenuItem id="spike4">
+        <Name>Spike 4: Report install paths and plugin folders</Name>
+        <CallbackMethod>spike4_paths</CallbackMethod>
+    </MenuItem>
+    <MenuItem id="spike2">
+        <Name>Spike 2: Install new target plugin with open</Name>
+        <CallbackMethod>spike2_open_install</CallbackMethod>
+    </MenuItem>
+    <MenuItem id="spike1">
+        <Name>Spike 1: Swap target bundle and restart it</Name>
+        <CallbackMethod>spike1_swap_and_restart</CallbackMethod>
+    </MenuItem>
+    <MenuItem id="spike3">
+        <Name>Spike 3: Check backups are ignored</Name>
+        <CallbackMethod>spike3_backups</CallbackMethod>
+    </MenuItem>
+    <MenuItem id="spike5">
+        <Name>Spike 5: Restart this plugin from inside itself</Name>
+        <CallbackMethod>spike5_restart_self</CallbackMethod>
+    </MenuItem>
+    <MenuItem id="spike8">
+        <Name>Spike 8: Probe the schedule API...</Name>
+        <CallbackMethod>spike8_schedules</CallbackMethod>
+        <ButtonTitle>Run</ButtonTitle>
+        <ConfigUI>
+            <Field id="help" type="label">
+                <Label>Lists what indigo.schedule offers and tries create(). If you pick a schedule, it is duplicated, the copy is disabled straight away, its fields are probed, and the copy is deleted. The original is never changed and nothing is executed.</Label>
+            </Field>
+            <Field id="scheduleId" type="menu" defaultValue="">
+                <Label>Schedule to duplicate:</Label>
+                <List class="indigo.schedules"/>
+            </Field>
+        </ConfigUI>
+    </MenuItem>
+    <MenuItem id="sep1" type="separator"/>
+    <MenuItem id="showUrls">
+        <Name>Spikes 6 and 7: Log HTTP test URLs</Name>
+        <CallbackMethod>log_http_urls</CallbackMethod>
+    </MenuItem>
+</MenuItems>

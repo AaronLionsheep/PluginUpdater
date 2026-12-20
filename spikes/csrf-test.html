@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<!--
+  Spike 7: does the browser attach Indigo credentials to cross-site requests?
+  Open this page from a DIFFERENT origin than the reflector, for example:
+    cd spikes && python3 -m http.server 8000   ->   http://localhost:8000/csrf-test.html
+  Log in to the reflector in the same browser first. Then fire each test and
+  read the handler's request log: a request that shows up there got past Indigo's auth.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spike 7: cross-site request test</title>
+<style>
+  body { font: 14px -apple-system, sans-serif; margin: 1rem; max-width: 46rem; }
+  input { width: 100%; font: inherit; padding: 4px; box-sizing: border-box; }
+  button { display: block; margin: 6px 0; font: inherit; }
+  pre { background: #f4f4f4; padding: 8px; white-space: pre-wrap; }
+  iframe { display: none; }
+</style>
+</head>
+<body>
+<h1>Spike 7: cross-site request test</h1>
+<p>This page's origin: <code id="origin"></code></p>
+<label>Reflector or server base URL (no trailing slash)
+  <input id="base" placeholder="https://NAME.indigodomo.net">
+</label>
+
+<button onclick="topLevelForm()">1. Top-level form POST (new tab)</button>
+<button onclick="iframeForm()">2. Form POST in a hidden iframe</button>
+<button onclick="noCorsFetch()">3. fetch POST, no-cors, text/plain, credentials: include</button>
+<button onclick="jsonFetch()">4. fetch POST, application/json, credentials: include (needs preflight)</button>
+<button onclick="imgGet()">5. GET through an &lt;img&gt; tag</button>
+<button onclick="openLog()">Open the handler's request log</button>
+
+<pre id="out"></pre>
+<iframe name="sink"></iframe>
+
+<script>
+const PLUGIN = "com.lionsheeptechnology.PluginUpdaterSpike";
+const baseInput = document.getElementById("base");
+baseInput.value = localStorage.getItem("pu-spike-base") || "";
+baseInput.addEventListener("change", () => localStorage.setItem("pu-spike-base", baseInput.value.trim()));
+document.getElementById("origin").textContent = location.origin;
+
+function handlerUrl() {
+  const base = baseInput.value.trim().replace(/\/+$/, "");
+  if (!base) { alert("Enter the base URL first"); throw new Error("no base"); }
+  return `${base}/message/${PLUGIN}/http/`;  // trailing slash: the no-slash URL redirects, which turns POST into GET
+}
+function note(msg) { document.getElementById("out").textContent += new Date().toLocaleTimeString() + "  " + msg + "\n"; }
+function nonce() { return Date.now().toString(36); }
+
+function postForm(target, variant) {
+  const f = document.createElement("form");
+  f.method = "POST"; f.action = handlerUrl(); f.target = target;
+  for (const [k, v] of [["csrf_test", variant], ["nonce", nonce()]]) {
+    const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; f.appendChild(i);
+  }
+  document.body.appendChild(f); f.submit(); f.remove();
+  note(`sent ${variant}`);
+}
+function topLevelForm() { postForm("_blank", "cross-site-top-level-form"); }
+function iframeForm() { postForm("sink", "cross-site-iframe-form"); }
+
+async function noCorsFetch() {
+  try {
+    await fetch(handlerUrl(), { method: "POST", mode: "no-cors", credentials: "include",
+      headers: { "Content-Type": "text/plain" }, body: `csrf_test=cross-site-no-cors-fetch&nonce=${nonce()}` });
+    note("sent cross-site-no-cors-fetch (response is opaque by design)");
+  } catch (e) { note("cross-site-no-cors-fetch threw: " + e); }
+}
+async function jsonFetch() {
+  try {
+    const r = await fetch(handlerUrl(), { method: "POST", credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ csrf_test: "cross-site-json-fetch", nonce: nonce() }) });
+    note(`cross-site-json-fetch got HTTP ${r.status} (readable, so CORS allowed it!)`);
+  } catch (e) { note("cross-site-json-fetch blocked: " + e + " (expected if the preflight failed)"); }
+}
+function imgGet() {
+  const img = new Image();
+  img.onload = img.onerror = () => note("cross-site-img-get finished (load or error both fine)");
+  img.src = handlerUrl() + `?csrf_test=cross-site-img-get&nonce=${nonce()}`;
+}
+function openLog() { window.open(handlerUrl() + "log", "_blank"); }
+</script>
+</body>
+</html>
