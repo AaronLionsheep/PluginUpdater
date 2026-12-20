@@ -85,13 +85,16 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--plugin", action="append", metavar="ID=OWNER/REPO",
                     help="plugin to check; repeat for more (default: a built-in list)")
-    ap.add_argument("--store-url", default=DEFAULT_STORE_URL, help="Plugin Store URL template with {id}")
+    ap.add_argument("--store-url", nargs="?", const=DEFAULT_STORE_URL, default=None,
+                    help="also try a Plugin Store URL template with {id} (off by default; Indigo 2026.1 "
+                         "provides store data on PluginInfo, see spike 4)")
     args = ap.parse_args()
 
     plugins = dict(p.split("=", 1) for p in args.plugin) if args.plugin else DEFAULT_PLUGINS
     for plugin_id, repo in plugins.items():
         print(f"{plugin_id}  ({repo})")
-        check_store(plugin_id, args.store_url)
+        if args.store_url:
+            check_store(plugin_id, args.store_url)
         check_github(plugin_id, repo)
     print(f"\nSaved responses to {OUT}")
 
