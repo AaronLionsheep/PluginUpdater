@@ -15,7 +15,7 @@ Plugin Updater lets Indigo users check, approve, install and roll back plugin up
 Phase 0 proves the Indigo assumptions the whole design rests on, with throwaway scripts on a test server. Each spike either confirms the plan or changes it before real code exists.
 
 - [ ] Swap an enabled plugin's bundle on disk, then call `indigo.server.getPlugin(id).restart()`, and confirm the new version loads.
-- [ ] Install a brand-new plugin by copying it into `Plugins/` and find out whether Indigo enables it or needs a manual step.
+- [ ] Install a brand-new plugin by running `open <bundle>.indigoPlugin` in a subprocess from a plugin, and find out whether it installs and enables without anyone at the server Mac.
 - [ ] Confirm backups stored outside the Plugins folder are ignored, and no duplicate-ID warnings appear.
 - [ ] Confirm `getInstallFolderPath()` and the disabled-plugins folder name on your Indigo version.
 - [ ] Restart the updater plugin from inside itself and confirm it comes back cleanly.
@@ -94,7 +94,7 @@ Phase 5 adds features that are useful but not needed for a safe first release.
 
 | Question or risk | Why it matters | Settled by |
 | --- | --- | --- |
-| Can a newly copied plugin be enabled without the server UI? | Decides whether first installs work remotely or only updates do | Phase 0 spike |
+| Can `open <bundle>.indigoPlugin` install and enable a new plugin without the server UI? | Decides whether first installs work remotely or only updates do | Phase 0 spike |
 | Does the browser attach Indigo credentials to cross-site POSTs? | Sets how urgent the CSRF defences are, though they ship either way | Phase 0 CSRF test |
 | Is the Plugin Store version API still supported? | Without it, GitHub becomes the only source and the rate limit matters more | Phase 0 API check; ask Indigo |
 | Can plugins create schedules? | Decides how the managed-schedule feature works | Phase 0 spike |
