@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<PluginConfig>
+    <Field id="githubToken" type="textfield" secure="true" defaultValue="">
+        <Label>GitHub token:</Label>
+    </Field>
+    <Field id="githubTokenHelp" type="label" fontSize="small" fontColor="darkgray" alignWithControl="true">
+        <Label>Optional. Without a token, GitHub allows 60 requests an hour, and each check uses one per plugin with a GitHub repository. A token raises that to 5,000. A fine-grained token with no permissions is enough for public repositories.</Label>
+    </Field>
+</PluginConfig>

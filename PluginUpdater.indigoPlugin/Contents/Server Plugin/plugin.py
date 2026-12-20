@@ -1,7 +1,15 @@
+import os
+
 import indigo  # pyright: ignore[reportMissingImports, reportMissingModuleSource]
 import requests
 
-from updater.github import GitHubError, fetch_releases, parse_releases
+from updater.github import (
+    GitHubClient,
+    GitHubError,
+    load_cache,
+    parse_releases,
+    save_cache,
+)
 from updater.inventory import inventory_lines, plugin_repo, third_party
 from updater.repos import (
     dump_overrides,
@@ -14,6 +22,10 @@ from updater.store import store_release
 
 # Plugin preference holding the user's GitHub repository overrides, as JSON keyed by plugin ID
 REPOS_PREF = "githubRepos"
+# Plugin preference holding the optional GitHub token. Never log it.
+TOKEN_PREF = "githubToken"
+# Saved GitHub release lists, in the plugin's data folder
+RELEASES_CACHE = "github-releases.json"
 
 
 class Plugin(indigo.PluginBase):
@@ -46,30 +58,64 @@ class Plugin(indigo.PluginBase):
         for line in inventory_lines(self.installed_plugins(), self.repo_overrides):
             self.logger.info(line)
 
+    @property
+    def data_folder(self) -> str:
+        """The plugin's own folder for saved files, which Indigo ignores."""
+        install = indigo.server.getInstallFolderPath()
+        return os.path.join(install, "Preferences", "Plugins", self.pluginId)
+
     def log_github_releases(self, values_dict=None, menu_id=None):
         """Menu item: fetch each plugin's GitHub releases and log what was found."""
         overrides = self.repo_overrides
-        user_agent = f"Indigo-PluginUpdater/{self.pluginVersion}"
+        cache_path = os.path.join(self.data_folder, RELEASES_CACHE)
         with requests.Session() as session:
-            for info in third_party(self.installed_plugins()):
-                repo = plugin_repo(info, overrides)
-                if not repo:
-                    continue
+            github = GitHubClient(
+                f"Indigo-PluginUpdater/{self.pluginVersion}",
+                token=self.pluginPrefs.get(TOKEN_PREF, ""),
+                cache=load_cache(cache_path),
+                session=session,
+            )
+            plugins = [
+                (info, plugin_repo(info, overrides))
+                for info in third_party(self.installed_plugins())
+            ]
+            plugins = [(info, repo) for info, repo in plugins if repo]
+            # Fetch longest-unchecked first, so a rate limit can't starve the same repositories every time
+            fetched = {}
+            for repo in github.oldest_first(repo for _, repo in plugins):
                 try:
-                    data = fetch_releases(repo, user_agent, session)
+                    fetched[repo] = github.release_data(repo)
                 except GitHubError as exc:
-                    self.logger.warning(f"{info.pluginDisplayName}: {exc}")
-                    continue
-                releases = parse_releases(data)
-                if releases:
-                    newest = releases[0]
-                    file_name = newest.download_url.rsplit("/", 1)[-1]
-                    found = f"newest {newest.version_text} ({file_name})"
-                else:
-                    found = "no stable releases"
-                self.logger.info(
-                    f"{info.pluginDisplayName} ({repo}): {len(releases)} of {len(data)} releases usable, {found}"
-                )
+                    fetched[repo] = exc
+        for info, repo in plugins:
+            data = fetched[repo]
+            if isinstance(data, GitHubError):
+                self.logger.warning(f"{info.pluginDisplayName}: {data}")
+                continue
+            releases = parse_releases(data)
+            if releases:
+                newest = releases[0]
+                file_name = newest.download_url.rsplit("/", 1)[-1]
+                found = f"newest {newest.version_text} ({file_name})"
+            else:
+                found = "no stable releases"
+            self.logger.info(
+                f"{info.pluginDisplayName} ({repo}): {len(releases)} of {len(data)} releases usable, {found}"
+            )
+        save_cache(cache_path, github.cache)
+        if github.stale:
+            self.logger.warning(
+                f"GitHub's rate limit is used up until {github.limited_until_text()}, so these used their last "
+                f"saved release lists: {', '.join(github.stale)}. A GitHub token in the plugin's preferences "
+                "raises the limit."
+            )
+        if github.remaining is not None:
+            self.logger.info(f"GitHub requests left this hour: {github.remaining}")
+
+    def validatePrefsConfigUi(self, values_dict):
+        """Tidy the plugin preferences before Indigo saves them."""
+        values_dict[TOKEN_PREF] = values_dict.get(TOKEN_PREF, "").strip()
+        return True, values_dict
 
     # ---- Set GitHub Repository... menu item ----
 

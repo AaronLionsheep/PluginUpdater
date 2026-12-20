@@ -7,7 +7,22 @@ OVERRIDES = '{"com.example.a": "fork/a"}'
 def test_plugin_loads(plugin):
     """The plugin starts with the ID and version from Info.plist"""
     assert plugin.pluginId == "com.lionsheeptechnology.PluginUpdater"
-    assert plugin.pluginVersion == "0.0.6"
+    assert plugin.pluginVersion == "0.0.7"
+
+
+def test_prefs_strip_token_whitespace(plugin, indigo: IndigoMock):
+    """A pasted token loses stray spaces and newlines before it's saved"""
+    ok, values = plugin.validatePrefsConfigUi(
+        indigo.Dict({"githubToken": "  github_pat_abc\n"})
+    )
+
+    assert ok
+    assert values["githubToken"] == "github_pat_abc"
+
+
+def test_prefs_without_token(plugin, indigo: IndigoMock):
+    """Saving preferences with no token stores an empty one"""
+    assert plugin.validatePrefsConfigUi(indigo.Dict())[1]["githubToken"] == ""
 
 
 @pytest.mark.indigo_plugin_prefs({"githubRepos": OVERRIDES})
