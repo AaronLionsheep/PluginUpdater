@@ -1,5 +1,7 @@
 """The plugins installed on the server, from the PluginInfo objects indigo.server.getPluginList() returns."""
 
+from updater.releases import GITHUB
+from updater.repos import github_repo
 from updater.store import store_release
 from updater.versions import parse_version
 
@@ -20,11 +22,14 @@ def third_party(infos) -> list:
     )
 
 
-def inventory_lines(infos) -> list[str]:
+def inventory_lines(infos, overrides: dict[str, str]) -> list[str]:
     """
     The inventory as event log lines: a summary, then one line per third-party plugin.
 
+    Each line shows the plugin's GitHub repository, or its store download link when that isn't on GitHub.
+
     :param infos: PluginInfos for every installed plugin, built-in ones included
+    :param overrides: the user's GitHub repository overrides, by plugin ID
     """
     listed = third_party(infos)
     enabled = sum(1 for info in listed if info.isEnabled())
@@ -41,7 +46,16 @@ def inventory_lines(infos) -> list[str]:
         version = info.pluginVersion or "(no version)"
         store = store_release(info)
         store_text = f"; {store.source} {store.version_text}" if store else ""
+        download_url = store.download_url if store else ""
+        repo = github_repo(info.pluginId, download_url, overrides)
+        if repo:
+            set_by = " (set by you)" if info.pluginId in overrides else ""
+            repo_text = f"; {GITHUB} {repo}{set_by}"
+        elif download_url:
+            repo_text = f"; store download isn't on {GITHUB}: {download_url}"
+        else:
+            repo_text = ""
         lines.append(
-            f"  {info.pluginDisplayName} {version} ({info.pluginId}{state}){problem}{store_text}"
+            f"  {info.pluginDisplayName} {version} ({info.pluginId}{state}){problem}{store_text}{repo_text}"
         )
     return lines

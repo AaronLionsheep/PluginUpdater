@@ -4,4 +4,22 @@
         <Name>Log Installed Plugins</Name>
         <CallbackMethod>log_inventory</CallbackMethod>
     </MenuItem>
+    <MenuItem id="setGithubRepo">
+        <Name>Set GitHub Repository...</Name>
+        <CallbackMethod>set_github_repo</CallbackMethod>
+        <ButtonTitle>Save</ButtonTitle>
+        <ConfigUI>
+            <Field id="pluginId" type="menu">
+                <Label>Plugin:</Label>
+                <List class="self" method="plugin_menu_items"/>
+                <CallbackMethod>repo_plugin_selected</CallbackMethod>
+            </Field>
+            <Field id="repo" type="textfield">
+                <Label>GitHub repository:</Label>
+            </Field>
+            <Field id="repoHelp" type="label" fontSize="small" fontColor="darkgray" alignWithControl="true">
+                <Label>Enter owner/repo, or paste a link to the repository. Leave it empty to use the repository in the plugin's Plugin Store download link, if there is one.</Label>
+            </Field>
+        </ConfigUI>
+    </MenuItem>
 </MenuItems>
