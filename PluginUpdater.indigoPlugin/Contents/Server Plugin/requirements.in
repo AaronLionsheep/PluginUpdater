@@ -4,3 +4,5 @@
 
 # Indigo ships its own requests, but the plugin installs a pinned copy so it doesn't depend on Indigo's version
 requests
+# Parses plugin versions and release tags, including prereleases such as 2026.1.0b2
+packaging
