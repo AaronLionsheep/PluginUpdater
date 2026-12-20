@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from pytest_indigo import IndigoMock
 
@@ -7,7 +9,47 @@ OVERRIDES = '{"com.example.a": "fork/a"}'
 def test_plugin_loads(plugin):
     """The plugin starts with the ID and version from Info.plist"""
     assert plugin.pluginId == "com.lionsheeptechnology.PluginUpdater"
-    assert plugin.pluginVersion == "0.0.8"
+    assert plugin.pluginVersion == "0.0.10"
+
+
+def test_auto_check_due_on_first_run(plugin):
+    """With automatic checks on by default and no check yet, a check is due"""
+    assert plugin.last_checked is None
+    assert plugin.auto_check_due()
+
+
+@pytest.mark.indigo_plugin_prefs({"autoCheck": False})
+def test_auto_check_off(plugin):
+    """With automatic checks turned off, the timer never checks; schedules and the menu still can"""
+    assert not plugin.auto_check_due()
+
+
+@pytest.mark.indigo_plugin_prefs({"autoCheck": True, "checkIntervalHours": "24"})
+def test_auto_check_waits_for_the_interval(plugin):
+    """After a recent check, the timer waits for the interval"""
+    plugin.last_checked = datetime.now(UTC) - timedelta(hours=1)
+    assert not plugin.auto_check_due()
+
+    plugin.last_checked = datetime.now(UTC) - timedelta(hours=25)
+    assert plugin.auto_check_due()
+
+
+@pytest.mark.indigo_plugin_prefs({"checkIntervalHours": "1"})
+def test_auto_check_uses_the_chosen_interval(plugin):
+    """The interval from the preferences menu is used"""
+    plugin.last_checked = datetime.now(UTC) - timedelta(minutes=61)
+
+    assert plugin.auto_check_due()
+
+
+def test_only_one_check_at_a_time(plugin, caplog):
+    """A check asked for while another runs is skipped and says so, instead of running twice"""
+    plugin.check_lock.acquire()
+    try:
+        assert plugin.run_check() is None
+    finally:
+        plugin.check_lock.release()
+    assert "already running" in caplog.text
 
 
 def test_prefs_strip_token_whitespace(plugin, indigo: IndigoMock):

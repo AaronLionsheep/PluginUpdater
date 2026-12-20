@@ -1,5 +1,26 @@
 <?xml version="1.0"?>
 <PluginConfig>
+    <Field id="autoCheck" type="checkbox" defaultValue="true">
+        <Label>Check automatically:</Label>
+        <Description>Check for updates on a timer</Description>
+    </Field>
+    <Field id="checkIntervalHours" type="menu" defaultValue="24" visibleBindingId="autoCheck" visibleBindingValue="true">
+        <Label>Check every:</Label>
+        <List>
+            <Option value="1">Hour</Option>
+            <Option value="6">6 hours</Option>
+            <Option value="12">12 hours</Option>
+            <Option value="24">Day</Option>
+            <Option value="168">Week</Option>
+        </List>
+    </Field>
+    <Field id="autoCheckHelp" type="label" fontSize="small" fontColor="darkgray" alignWithControl="true" visibleBindingId="autoCheck" visibleBindingValue="true">
+        <Label>Turn this off to check only when you choose: add the Check for Updates action to your own schedules, or use the plugin's menu.</Label>
+    </Field>
+    <Field id="manualCheckHelp" type="label" fontSize="small" fontColor="darkgray" alignWithControl="true" visibleBindingId="autoCheck" visibleBindingValue="false">
+        <Label>The plugin won't check on its own. Add the Check for Updates action to one of your schedules, or use the plugin's menu.</Label>
+    </Field>
+    <Field id="separator1" type="separator"/>
     <Field id="githubToken" type="textfield" secure="true" defaultValue="">
         <Label>GitHub token:</Label>
     </Field>

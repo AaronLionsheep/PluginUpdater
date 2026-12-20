@@ -1,4 +1,5 @@
 import os
+import threading
 from datetime import UTC, datetime
 
 import indigo  # pyright: ignore[reportMissingImports, reportMissingModuleSource]
@@ -23,6 +24,7 @@ from updater.repos import (
     updated_overrides,
 )
 from updater.store import store_release
+from updater.timer import check_due, interval_hours, last_checked_at
 
 # Plugin preference holding the user's GitHub repository overrides, as JSON keyed by plugin ID
 REPOS_PREF = "githubRepos"
@@ -32,11 +34,19 @@ TOKEN_PREF = "githubToken"
 RELEASES_CACHE = "github-releases.json"
 # The last check's results, in the plugin's data folder
 LAST_CHECK = "last-check.json"
+# Plugin preferences for the timer: whether it runs, and how often in hours
+AUTO_CHECK_PREF = "autoCheck"
+INTERVAL_PREF = "checkIntervalHours"
+STARTUP_DELAY_SECONDS = 60
+TIMER_TICK_SECONDS = 60
 
 
 class Plugin(indigo.PluginBase):
     def __init__(self, pluginId, pluginDisplayName, pluginVersion, pluginPrefs):
         super().__init__(pluginId, pluginDisplayName, pluginVersion, pluginPrefs)
+        self.check_lock = threading.Lock()
+        # When the last check ran, in UTC; None until startup() reads the saved check
+        self.last_checked: datetime | None = None
 
     def installed_plugins(self) -> list:
         """PluginInfos for every installed plugin, enabled or not, built-in ones included."""
@@ -91,15 +101,34 @@ class Plugin(indigo.PluginBase):
         if github.remaining is not None:
             self.logger.info(f"GitHub requests left this hour: {github.remaining}")
 
-    def run_check(self) -> list[PluginCheck]:
-        """Check every third-party plugin for updates, and save the result in the data folder."""
+    def run_check(self) -> list[PluginCheck] | None:
+        """
+        Check every third-party plugin for updates, and save the result in the data folder.
+
+        The timer, the action and the menu item can ask at the same time, so only one check runs at once.
+
+        :return: the results, or None if another check was already running
+        """
+        if not self.check_lock.acquire(blocking=False):
+            self.logger.info("A check for updates is already running")
+            return None
+        try:
+            results = self._check()
+        finally:
+            self.check_lock.release()
+        pending = sum(1 for r in results if r.has_updates)
+        self.logger.info(f"Checked {len(results)} plugins: {pending} with updates")
+        return results
+
+    def _check(self) -> list[PluginCheck]:
         with requests.Session() as session:
             github = self.github_client(session)
             results = check_plugins(
                 self.installed_plugins(), self.repo_overrides, github
             )
         self.finish_github(github)
-        checked_at = datetime.now(UTC).isoformat(timespec="seconds")
+        self.last_checked = datetime.now(UTC)
+        checked_at = self.last_checked.isoformat(timespec="seconds")
         save_json(
             os.path.join(self.data_folder, LAST_CHECK), check_dict(checked_at, results)
         )
@@ -114,9 +143,40 @@ class Plugin(indigo.PluginBase):
 
     def check_for_updates_menu(self, values_dict=None, menu_id=None):
         """Menu item: check for updates now."""
-        results = self.run_check()
-        pending = sum(1 for r in results if r.has_updates)
-        self.logger.info(f"Checked {len(results)} plugins: {pending} with updates")
+        self.run_check()
+
+    def check_for_updates_action(
+        self, action, dev=None, caller_waiting_for_result=None
+    ):
+        """Action, for Indigo schedules and triggers: check for updates now."""
+        self.run_check()
+
+    # ---- Timer ----
+
+    def startup(self):
+        self.last_checked = last_checked_at(os.path.join(self.data_folder, LAST_CHECK))
+
+    def runConcurrentThread(self):
+        """Check on the timer while automatic checks are on. Settings changes apply within a minute."""
+        try:
+            # Let a server that's starting up get its network going before the first check
+            self.sleep(STARTUP_DELAY_SECONDS)
+            while True:
+                if self.auto_check_due():
+                    try:
+                        self.run_check()
+                    except Exception:
+                        self.logger.exception("The automatic check for updates failed")
+                self.sleep(TIMER_TICK_SECONDS)
+        except self.StopThread:
+            pass
+
+    def auto_check_due(self) -> bool:
+        """Whether automatic checks are on and the interval has passed since the last check."""
+        if not self.pluginPrefs.get(AUTO_CHECK_PREF, True):
+            return False
+        hours = interval_hours(self.pluginPrefs.get(INTERVAL_PREF))
+        return check_due(self.last_checked, hours, datetime.now(UTC))
 
     def log_github_releases(self, values_dict=None, menu_id=None):
         """Menu item: fetch each plugin's GitHub releases and log what was found."""

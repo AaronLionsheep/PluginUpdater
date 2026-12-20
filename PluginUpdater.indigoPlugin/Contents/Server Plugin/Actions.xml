@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<Actions>
+    <Action id="checkForUpdates">
+        <Name>Check for Updates</Name>
+        <CallbackMethod>check_for_updates_action</CallbackMethod>
+    </Action>
+</Actions>
