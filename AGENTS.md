@@ -25,7 +25,7 @@ CI runs `ruff check`, `ruff format --check` and the tests on Linux with Python 3
 ## Code and tests
 
 - **Python 3.11 compatible.** Indigo 2023.2 runs 3.11; 2026.1 runs 3.13.
-- **Keep core logic free of `indigo`.** Version parsing, inventory, sources and update options take plain data and are tested with `tmp_path` and sample data. `plugin.py` wires them to Indigo.
+- **Keep core logic free of `import indigo`.** Modules in `updater/` take plain data, or Indigo objects such as `PluginInfo` passed in by `plugin.py`. Don't copy Indigo objects into new data structures just to test them. Where pytest-indigo can't build the object yet, leave that code untested and extend pytest-indigo.
 - **pytest-indigo is the only `indigo` mock.** Don't use `MagicMock` or monkeypatching on `indigo`. Network calls, files and subprocesses are outside its scope; use ordinary test tools for those.
 - **Every test has a one-line docstring** saying what it checks and why.
 - **`spikes/`** is Phase 0 code kept as a record. ruff skips it, and `pytest.toml` names the bundle under test because pytest-indigo would otherwise find two plugins.
@@ -49,7 +49,7 @@ CI runs `ruff check`, `ruff format --check` and the tests on Linux with Python 3
 
 ## Indigo facts (2026.1, tested)
 
-- **Install folder:** `indigo.server.getInstallFolderPath()`, with `Plugins/` and `Plugins (Disabled)/` inside it. `getPluginList()` returns enabled plugins only.
+- **Install folder:** `indigo.server.getInstallFolderPath()`, with `Plugins/` and `Plugins (Disabled)/` inside it. `getPluginList()` returns enabled plugins only; `getPluginList(includeDisabled=True)` adds disabled ones, whose `pluginFolderPath` is in `Plugins (Disabled)/`. Built-in plugins live in the same folders, some as hidden bundles such as `.Web Server.indigoPlugin`.
 - **Plugin data:** keep each plugin's own files in `<install>/Preferences/Plugins/<plugin id>/`. Indigo ignores plugin bundles stored there.
 - **`plugin.py`:** `__file__` is not defined. The working directory is the bundle's `Contents/Server Plugin`.
 - **`/message/<id>/<action>/` handlers:**

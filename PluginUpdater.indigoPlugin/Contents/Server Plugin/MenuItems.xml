@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<MenuItems>
+    <MenuItem id="logInventory">
+        <Name>Log Installed Plugins</Name>
+        <CallbackMethod>log_inventory</CallbackMethod>
+    </MenuItem>
+</MenuItems>
