@@ -1,4 +1,5 @@
 from pytest_indigo import IndigoMock
+
 from updater.store import store_release
 
 # Store releases from PluginInfos with store fields get tests once pytest-indigo's PluginInfo has them.

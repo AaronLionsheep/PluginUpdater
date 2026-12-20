@@ -1,4 +1,5 @@
 import pytest
+
 from updater.repos import (
     dump_overrides,
     github_repo,

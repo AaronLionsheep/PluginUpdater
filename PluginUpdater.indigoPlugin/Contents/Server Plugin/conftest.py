@@ -1,6 +1,7 @@
 import pytest
-from plugin import Plugin
 from pytest_indigo import IndigoMock
+
+from plugin import Plugin
 
 
 @pytest.fixture()

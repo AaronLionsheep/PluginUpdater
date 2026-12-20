@@ -4,6 +4,10 @@
         <Name>Log Installed Plugins</Name>
         <CallbackMethod>log_inventory</CallbackMethod>
     </MenuItem>
+    <MenuItem id="logGithubReleases">
+        <Name>Log GitHub Releases</Name>
+        <CallbackMethod>log_github_releases</CallbackMethod>
+    </MenuItem>
     <MenuItem id="setGithubRepo">
         <Name>Set GitHub Repository...</Name>
         <CallbackMethod>set_github_repo</CallbackMethod>

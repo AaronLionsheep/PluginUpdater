@@ -1,4 +1,6 @@
 target-version = "py311"
+# Indigo runs the plugin with Server Plugin on the path, so updater and plugin are first-party imports
+src = ["PluginUpdater.indigoPlugin/Contents/Server Plugin"]
 # Phase 0 spike code is kept as a record, not maintained
 extend-exclude = ["spikes"]
 

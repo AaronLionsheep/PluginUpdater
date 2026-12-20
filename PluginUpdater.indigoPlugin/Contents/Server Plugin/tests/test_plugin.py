@@ -7,7 +7,7 @@ OVERRIDES = '{"com.example.a": "fork/a"}'
 def test_plugin_loads(plugin):
     """The plugin starts with the ID and version from Info.plist"""
     assert plugin.pluginId == "com.lionsheeptechnology.PluginUpdater"
-    assert plugin.pluginVersion == "0.0.5"
+    assert plugin.pluginVersion == "0.0.6"
 
 
 @pytest.mark.indigo_plugin_prefs({"githubRepos": OVERRIDES})

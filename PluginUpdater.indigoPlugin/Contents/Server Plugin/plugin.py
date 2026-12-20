@@ -1,5 +1,8 @@
 import indigo  # pyright: ignore[reportMissingImports, reportMissingModuleSource]
-from updater.inventory import inventory_lines, third_party
+import requests
+
+from updater.github import GitHubError, fetch_releases, parse_releases
+from updater.inventory import inventory_lines, plugin_repo, third_party
 from updater.repos import (
     dump_overrides,
     load_overrides,
@@ -42,6 +45,31 @@ class Plugin(indigo.PluginBase):
         """Menu item: write the installed plugins to the event log."""
         for line in inventory_lines(self.installed_plugins(), self.repo_overrides):
             self.logger.info(line)
+
+    def log_github_releases(self, values_dict=None, menu_id=None):
+        """Menu item: fetch each plugin's GitHub releases and log what was found."""
+        overrides = self.repo_overrides
+        user_agent = f"Indigo-PluginUpdater/{self.pluginVersion}"
+        with requests.Session() as session:
+            for info in third_party(self.installed_plugins()):
+                repo = plugin_repo(info, overrides)
+                if not repo:
+                    continue
+                try:
+                    data = fetch_releases(repo, user_agent, session)
+                except GitHubError as exc:
+                    self.logger.warning(f"{info.pluginDisplayName}: {exc}")
+                    continue
+                releases = parse_releases(data)
+                if releases:
+                    newest = releases[0]
+                    file_name = newest.download_url.rsplit("/", 1)[-1]
+                    found = f"newest {newest.version_text} ({file_name})"
+                else:
+                    found = "no stable releases"
+                self.logger.info(
+                    f"{info.pluginDisplayName} ({repo}): {len(releases)} of {len(data)} releases usable, {found}"
+                )
 
     # ---- Set GitHub Repository... menu item ----
 

@@ -1,4 +1,5 @@
 import pytest
+
 from updater.inventory import is_built_in
 
 # third_party() and inventory_lines() take PluginInfo objects. They get tests once pytest-indigo's PluginInfo has

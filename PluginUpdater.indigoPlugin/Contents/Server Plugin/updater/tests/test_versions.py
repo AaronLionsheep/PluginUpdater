@@ -1,4 +1,5 @@
 import pytest
+
 from updater.versions import is_stable, parse_version
 
 

@@ -22,6 +22,12 @@ def third_party(infos) -> list:
     )
 
 
+def plugin_repo(info, overrides: dict[str, str]) -> str | None:
+    """A plugin's GitHub repository: the user's override, or the one in its Plugin Store download link."""
+    store = store_release(info)
+    return github_repo(info.pluginId, store.download_url if store else "", overrides)
+
+
 def inventory_lines(infos, overrides: dict[str, str]) -> list[str]:
     """
     The inventory as event log lines: a summary, then one line per third-party plugin.
@@ -47,7 +53,7 @@ def inventory_lines(infos, overrides: dict[str, str]) -> list[str]:
         store = store_release(info)
         store_text = f"; {store.source} {store.version_text}" if store else ""
         download_url = store.download_url if store else ""
-        repo = github_repo(info.pluginId, download_url, overrides)
+        repo = plugin_repo(info, overrides)
         if repo:
             set_by = " (set by you)" if info.pluginId in overrides else ""
             repo_text = f"; {GITHUB} {repo}{set_by}"

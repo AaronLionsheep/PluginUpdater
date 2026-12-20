@@ -20,13 +20,13 @@ CI runs `ruff check`, `ruff format --check` and the tests on Linux with Python 3
 
 - **`requirements.in`** lists the runtime packages the plugin imports directly, with only the version limits it needs. Indigo installs them on users' servers. The plugin installs its own `requests`, even though Indigo ships one, so it never depends on Indigo's version.
 - **`requirements.txt`** is a lockfile generated from `requirements.in`. Never edit it by hand. Regenerate it with `conda run -n pluginupdater-dev scripts/compile-requirements.sh`.
-- **`environment.yml`** is the dev environment: Python, ruff, pytest, pytest-cov, pytest-indigo, uv, gh, gh-stack, plus everything in `requirements.txt`. Dev-only tools go here, never in `requirements.in`. After changing any of these files, run `conda env update -f environment.yml --prune`.
+- **`environment.yml`** is the dev environment: Python, ruff, pytest, pytest-cov, pytest-indigo, responses, uv, gh, gh-stack, plus everything in `requirements.txt`. Dev-only tools go here, never in `requirements.in`. After changing any of these files, run `conda env update -f environment.yml --prune`.
 
 ## Code and tests
 
 - **Python 3.11 compatible.** Indigo 2023.2 runs 3.11; 2026.1 runs 3.13.
 - **Keep core logic free of `import indigo`.** Modules in `updater/` take plain data, or Indigo objects such as `PluginInfo` passed in by `plugin.py`. Don't copy Indigo objects into new data structures just to test them. Where pytest-indigo can't build the object yet, leave that code untested and extend pytest-indigo.
-- **pytest-indigo is the only `indigo` mock.** Don't use `MagicMock` or monkeypatching on `indigo`. Network calls, files and subprocesses are outside its scope; use ordinary test tools for those.
+- **pytest-indigo is the only `indigo` mock.** Don't use `MagicMock` or monkeypatching on `indigo`. Network calls, files and subprocesses are outside its scope; use ordinary test tools for those: `responses` for GitHub calls made with `requests`, and `tmp_path` for files. When adding a test-only package, add it to the CI install line in `.github/workflows/test.yaml` too.
 - **Every test has a one-line docstring** saying what it checks and why.
 - **`spikes/`** is Phase 0 code kept as a record. ruff skips it, and `pytest.toml` names the bundle under test because pytest-indigo would otherwise find two plugins.
 
