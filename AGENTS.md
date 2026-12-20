@@ -56,6 +56,7 @@ CI runs `ruff check`, `ruff format --check` and the tests on Linux with Python 3
   - Only GETs get `file_path`.
   - Replies must be an `indigo.Dict` with `status`, `headers` and `content`; a plain dict gives a 500.
   - Indigo logs a warning for every 4xx reply.
+- **`<URL>` config dialogs:** a `<URL>` in `PluginConfig.xml`, or on a bare `<MenuItem>`, opens the client's default browser at the reflector URL. The browser asks for the Digest login. Indigo shows no buttons and calls only `getPrefsConfigUiValues()`, so the page validates and saves values itself with `indigo.server.savePluginPrefs()`. A `<URL>` inside a menu item's `<ConfigUI>` shows nothing at all. Phase 1 uses native fields.
 - **Restarting plugins:** `getPlugin(id).restart()` loads a swapped bundle. A plugin can restart itself from a background thread.
 
 ## Local references

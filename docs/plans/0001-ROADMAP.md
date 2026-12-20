@@ -25,6 +25,7 @@ Phase 0 proves the Indigo assumptions the whole design rests on, with throwaway 
 - [x] Check whether `indigo.schedule` can be created or only duplicated, and which timing fields a plugin can change. **Both work, but timing fields are read-only,** so the plugin won't manage schedules.
 - [x] Check the Plugin Store as a source. **No API call needed:** Indigo 2026.1 fills in `latestCompatibleVers`, `latestCompatibleDownloadURL` and related fields on `PluginInfo`.
 - [x] Call the GitHub Releases API for a few real plugins and save sample responses (`spikes/check_sources.py`). **Works, and GitHub is often ahead of the store:** Domio and HomeKitLink had newer stable releases on GitHub. Recent release assets carry `sha256` digests.
+- [x] Custom HTML config dialogs: put a `<URL>` in `PluginConfig.xml` and on a menu item, as the SDK's Example HTTP Responder does. **Works, but it opens a browser tab, not a dialog:** the client opens the reflector URL in the default browser, which asks for the Digest login. Indigo shows no buttons and never calls `validatePrefsConfigUi` or `closedPrefsConfigUi`, so the page must validate and save values itself. Its POSTs carry a same-origin `Origin` and `Sec-Fetch-Site`. Phase 1 therefore keeps native `PluginConfig.xml` fields.
 
 ## Phase 1 — Inventory and update checks (MVP)
 
@@ -87,6 +88,7 @@ Phase 4 brings install powers to remote clients through the Indigo reflector, wi
 - [ ] Review links in the digest email, opening a confirm page (GET) that installs only on POST.
 - [ ] Show a "link expired" page for used, expired or superseded tokens. Indigo logs a warning for every 4xx reply, so prefer a 200 page to 410 Gone.
 - [ ] Progress polling from `/job/<id>`, and a result email when the job finishes.
+- [ ] Open the web UI from the Indigo client with a menu item that has a bare `<URL>`. Consider moving settings, apart from secrets, to a web page here too. A `<URL>` config page opens in the browser and must validate and save values itself.
 - [ ] Pick the visual direction from the canvas sketches (currently the one-mode grey industrial style).
 
 ## Phase 5 — Hardening and optional extras

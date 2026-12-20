@@ -60,6 +60,15 @@ TARGET_ACTIONS_XML = '''\
 '''
 
 
+# Spike 10 logs these header values. Every other header is logged by name only, and never
+# Authorization or Cookie values.
+SAFE_HEADERS = (
+    "host", "origin", "referer", "sec-fetch-site", "sec-fetch-mode", "sec-fetch-dest",
+    "user-agent", "content-type", "x-forwarded-for",
+)
+SPIKE10_PREF = "spike10TestValue"
+
+
 def public_names(obj):
     return sorted(n for n in dir(obj) if not n.startswith("_"))
 
@@ -491,6 +500,127 @@ class Plugin(indigo.PluginBase):
         if route == "status":
             return self.http_reply(int(path[1]) if len(path) > 1 else 418, "custom status", "text/plain")
         return self.http_reply(200, self.index_page(entry, headers, props), "text/html; charset=utf-8")
+
+    # ------------------------------------------------------------------ spike 10
+
+    # Indigo's own prefs callbacks. With a <URL> in PluginConfig.xml, are they still called?
+    def getPrefsConfigUiValues(self):
+        self.log(10, "getPrefsConfigUiValues() called")
+        return super().getPrefsConfigUiValues()
+
+    def validatePrefsConfigUi(self, values_dict):
+        self.log(10, f"validatePrefsConfigUi() called with keys {sorted(values_dict.keys())}")
+        return True, values_dict
+
+    def closedPrefsConfigUi(self, values_dict, user_cancelled):
+        self.log(10, f"closedPrefsConfigUi() called, user_cancelled={user_cancelled}, keys {sorted(values_dict.keys())}")
+
+    # The menu item with a <URL> inside its ConfigUI. Are these called?
+    def getMenuActionConfigUiValues(self, menu_id):
+        self.log(10, f"getMenuActionConfigUiValues({menu_id!r}) called")
+        return super().getMenuActionConfigUiValues(menu_id)
+
+    def spike10_menu_callback(self, values_dict=None, menu_id=None):
+        keys = sorted(values_dict.keys()) if values_dict is not None else None
+        self.log(10, f"menu ConfigUI callback called: menu_id={menu_id!r}, keys {keys}")
+        return True
+
+    def spike10_log_prefs(self, *args):
+        s = 10
+        self.log(s, f"pluginPrefs[{SPIKE10_PREF!r}] = {self.pluginPrefs.get(SPIKE10_PREF)!r}; keys {sorted(self.pluginPrefs.keys())}")
+        path = os.path.join(self.install_dir, "Preferences", "Plugins", f"{self.pluginId}.indiPref")
+        if not os.path.exists(path):
+            self.warn(s, f"prefs file not found at {path!r}")
+            return
+        with open(path, errors="replace") as f:
+            text = f.read()
+        value = self.pluginPrefs.get(SPIKE10_PREF)
+        on_disk = bool(value) and html.escape(str(value)) in text
+        modified = datetime.datetime.fromtimestamp(os.path.getmtime(path)).isoformat(timespec="seconds")
+        self.log(s, f"prefs file {path!r} modified {modified}; current value on disk: {on_disk}")
+
+    def config_page(self, action, dev=None, caller_waiting_for_result=None):
+        s = 10
+        props = to_plain(action.props)
+        headers = {str(k).lower(): v for k, v in (props.get("headers") or {}).items()}
+        method = props.get("incoming_request_method", "?")
+        form = props.get("body_params") or {}
+        body = props.get("request_body")
+        data = dict(form)
+        if body and "json" in str(headers.get("content-type", "")):
+            try:
+                data = json.loads(body)
+            except ValueError:
+                data = {"unparseable_body": True}
+
+        info = {
+            "method": method,
+            "file_path": props.get("file_path"),
+            "query": props.get("url_query_args"),
+            "data": data,
+            "prop_keys": sorted(props),
+            "header_names": sorted(headers),
+            # Scheme only (Basic, Digest, Bearer...). Never log the credential itself.
+            "authorization_scheme": str(headers.get("authorization", "")).split(" ", 1)[0] or None,
+            "cookie_names": sorted(c.split("=", 1)[0].strip() for c in str(headers.get("cookie", "")).split(";") if "=" in c),
+        }
+        for name in SAFE_HEADERS:
+            value = headers.get(name)
+            # The referer could carry an api-key query argument, so drop its query string
+            info[name] = value.split("?", 1)[0] if name == "referer" and value else value
+        self.log(s, json.dumps(info))
+
+        message = ""
+        if method == "POST":
+            if data.get("via") == "probe":
+                return self.http_reply(200, json.dumps({"ok": True}), "application/json")
+            value = str(data.get("testValue", ""))[:100]
+            self.pluginPrefs[SPIKE10_PREF] = value
+            indigo.server.savePluginPrefs()
+            message = f"Saved {value!r} via {data.get('via')} at {datetime.datetime.now():%H:%M:%S}"
+            self.log(s, f"{message} (opened from {data.get('source')})")
+            if data.get("via") == "fetch-json":
+                return self.http_reply(200, json.dumps({"saved": value}), "application/json")
+
+        source = (props.get("file_path") or ["plugin-config"])[0] if method == "GET" else data.get("source", "?")
+        page = self.config_page_html(source, str(self.pluginPrefs.get(SPIKE10_PREF, "")), message)
+        return self.http_reply(200, page, "text/html; charset=utf-8")
+
+    @staticmethod
+    def config_page_html(source, value, message):
+        esc = html.escape
+        return f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PU spike 10 config</title>
+<style>body{{font:14px -apple-system,sans-serif;margin:1rem;max-width:40rem}}
+button{{margin:4px 4px 4px 0}}pre{{background:#f4f4f4;padding:8px;white-space:pre-wrap}}</style></head>
+<body>
+<h1>Spike 10: HTML config dialog</h1>
+<p>Opened from: <b>{esc(source)}</b>. Loaded {datetime.datetime.now():%H:%M:%S}.</p>
+<p>Saved value: <b>{esc(value) or "(none)"}</b></p>
+<p><b>{esc(message)}</b></p>
+<form method="post" action="">
+<input type="hidden" name="via" value="form"><input type="hidden" name="source" value="{esc(source)}">
+<input name="testValue" value="{esc(value)}"> <button>Save (form POST)</button></form>
+<button onclick="saveJson()">Save (fetch JSON POST)</button>
+<button onclick="window.close()">window.close()</button>
+<pre id="out"></pre>
+<script>
+const env = {{via: "probe", source: {json.dumps(source)}, href: location.href, userAgent: navigator.userAgent,
+  inFrame: window.parent !== window, hasOpener: !!window.opener, viewport: innerWidth + "x" + innerHeight,
+  historyLength: history.length}};
+document.getElementById("out").textContent = JSON.stringify(env, null, 2);
+fetch(location.pathname, {{method: "POST", headers: {{"Content-Type": "application/json"}}, body: JSON.stringify(env)}})
+  .then(r => document.getElementById("out").textContent += "\\nprobe POST: " + r.status)
+  .catch(e => document.getElementById("out").textContent += "\\nprobe POST failed: " + e);
+async function saveJson() {{
+  const testValue = document.querySelector("input[name=testValue]").value;
+  const r = await fetch(location.pathname, {{method: "POST", headers: {{"Content-Type": "application/json"}},
+    body: JSON.stringify({{via: "fetch-json", source: {json.dumps(source)}, testValue}})}});
+  document.getElementById("out").textContent += "\\nfetch JSON POST: " + r.status + " " + await r.text();
+}}
+</script>
+</body></html>"""
 
     @staticmethod
     def index_page(entry, headers, props):

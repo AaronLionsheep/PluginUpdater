@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<!-- Spike 10: a custom HTML config dialog, as in the SDK's Example HTTP Responder -->
+<PluginConfig>
+    <URL>/message/com.lionsheeptechnology.PluginUpdaterSpike/config</URL>
+</PluginConfig>

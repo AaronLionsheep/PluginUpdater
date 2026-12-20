@@ -5,4 +5,9 @@
         <Name>HTTP handler</Name>
         <CallbackMethod>handle_http</CallbackMethod>
     </Action>
+    <!-- Spike 10: the HTML config dialog, at /message/com.lionsheeptechnology.PluginUpdaterSpike/config/ -->
+    <Action id="config" uiPath="hidden">
+        <Name>HTML config dialog</Name>
+        <CallbackMethod>config_page</CallbackMethod>
+    </Action>
 </Actions>

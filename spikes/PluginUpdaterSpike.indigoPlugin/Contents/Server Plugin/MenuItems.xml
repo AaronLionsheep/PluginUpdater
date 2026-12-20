@@ -39,4 +39,22 @@
         <Name>Spikes 6 and 7: Log HTTP test URLs</Name>
         <CallbackMethod>log_http_urls</CallbackMethod>
     </MenuItem>
+    <MenuItem id="sep2" type="separator"/>
+    <MenuItem id="spike10menu">
+        <Name>Spike 10: Menu item with a URL...</Name>
+        <URL>/message/com.lionsheeptechnology.PluginUpdaterSpike/config/menu</URL>
+    </MenuItem>
+    <!-- Not in the SDK: a <URL> inside a menu item's ConfigUI. If the plugin fails to load, delete this item. -->
+    <MenuItem id="spike10configui">
+        <Name>Spike 10: Menu item with a URL in its ConfigUI...</Name>
+        <CallbackMethod>spike10_menu_callback</CallbackMethod>
+        <ButtonTitle>Done</ButtonTitle>
+        <ConfigUI>
+            <URL>/message/com.lionsheeptechnology.PluginUpdaterSpike/config/menu-configui</URL>
+        </ConfigUI>
+    </MenuItem>
+    <MenuItem id="spike10prefs">
+        <Name>Spike 10: Log saved preferences</Name>
+        <CallbackMethod>spike10_log_prefs</CallbackMethod>
+    </MenuItem>
 </MenuItems>
