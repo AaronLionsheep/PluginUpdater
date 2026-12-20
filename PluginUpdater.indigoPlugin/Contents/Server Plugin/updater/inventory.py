@@ -1,5 +1,6 @@
 """The plugins installed on the server, from the PluginInfo objects indigo.server.getPluginList() returns."""
 
+from updater.store import store_release
 from updater.versions import parse_version
 
 # Plugins bundled with Indigo. Their Plugin Store matches can be wrong, and includedWithServer doesn't mark them all.
@@ -38,7 +39,9 @@ def inventory_lines(infos) -> list[str]:
             "" if parse_version(info.pluginVersion) else " (version can't be parsed)"
         )
         version = info.pluginVersion or "(no version)"
+        store = store_release(info)
+        store_text = f"; {store.source} {store.version_text}" if store else ""
         lines.append(
-            f"  {info.pluginDisplayName} {version} ({info.pluginId}{state}){problem}"
+            f"  {info.pluginDisplayName} {version} ({info.pluginId}{state}){problem}{store_text}"
         )
     return lines
