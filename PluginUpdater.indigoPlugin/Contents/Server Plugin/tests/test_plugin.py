@@ -1,15 +1,26 @@
+import plistlib
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from pytest_indigo import IndigoMock
 
+from updater.versions import is_stable, parse_version
+
 OVERRIDES = '{"com.example.a": "fork/a"}'
 
 
 def test_plugin_loads(plugin):
-    """The plugin starts with the ID and version from Info.plist"""
+    """The plugin starts with its ID and a version it can compare, as it does when checking itself for updates"""
     assert plugin.pluginId == "com.lionsheeptechnology.PluginUpdater"
-    assert plugin.pluginVersion == "0.0.11"
+    assert is_stable(parse_version(plugin.pluginVersion))
+
+
+def test_info_plist_versions_match(plugin):
+    """release-please bumps PluginVersion and CFBundleVersion together; a hand edit mustn't leave them apart"""
+    with open(f"{plugin.pluginFolderPath}/Contents/Info.plist", "rb") as f:
+        info = plistlib.load(f)
+
+    assert info["PluginVersion"] == info["CFBundleVersion"]
 
 
 def test_auto_check_due_on_first_run(plugin):

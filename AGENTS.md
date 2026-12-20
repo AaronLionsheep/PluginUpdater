@@ -22,6 +22,13 @@ CI runs `ruff check`, `ruff format --check` and the tests on Linux with Python 3
 - **`requirements.txt`** is a lockfile generated from `requirements.in`. Never edit it by hand. Regenerate it with `conda run -n pluginupdater-dev scripts/compile-requirements.sh`.
 - **`environment.yml`** is the dev environment: Python, ruff, pytest, pytest-cov, pytest-indigo, responses, uv, gh, gh-stack, plus everything in `requirements.txt`. Dev-only tools go here, never in `requirements.in`. After changing any of these files, run `conda env update -f environment.yml --prune`.
 
+## Releases
+
+- **release-please** reads [Conventional Commits](https://www.conventionalcommits.org/) on `main` (`feat:`, `fix:`, `docs:`, …) and keeps a release PR open. Merging it updates `CHANGELOG.md` and both version strings in `Info.plist`, tags the release, and attaches `PluginUpdater.indigoPlugin.zip`. Commits before `bootstrap-sha` in `release-please-config.json` are ignored.
+- **Pull request titles** must be Conventional Commits; the Lint PR workflow checks them, and squash merges make the title the commit message.
+- **Don't change the version by hand.** release-please owns `PluginVersion`, `CFBundleVersion` and `.release-please-manifest.json`.
+- **Renovate** updates GitHub Actions digests and the pinned packages in `requirements.txt`.
+
 ## Code and tests
 
 - **Python 3.11 compatible.** Indigo 2023.2 runs 3.11; 2026.1 runs 3.13.
@@ -32,7 +39,8 @@ CI runs `ruff check`, `ruff format --check` and the tests on Linux with Python 3
 
 ## Working preferences
 
-- **Commits:** one line only, with no body and no `Co-Authored-By` or other attribution trailer. Commit only when asked.
+- **Commits:** one line only, a [Conventional Commit](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `ci:`, `build:`, `chore:`), with no body and no `Co-Authored-By` or other attribution trailer. Commit only when asked.
+- **`main` is protected.** Work on a branch and open a pull request; its title is a Conventional Commit, because squash merging makes it the commit on `main`.
 - **The Indigo server is remote.** No Indigo server runs on this Mac, so don't try to start, inspect or query one locally. Write code or a plugin the user installs on the server, tell them exactly what to run, and work from the event-log lines they paste back.
 - **Record what you learn.** Put test results and Indigo behaviour in `spikes/README.md`, and decisions in the roadmap. Say what is confirmed by a test and what is only inferred from source.
 - **Bundle IDs** use the `com.lionsheeptechnology.` prefix.
