@@ -2,6 +2,34 @@
 
 An Indigo plugin that checks, approves, installs and rolls back plugin updates from remote clients. The plan is in [docs/plans/0001-ROADMAP.md](docs/plans/0001-ROADMAP.md). Phase 0 spike code and results are in [spikes/](spikes/README.md).
 
+Plugin code lives in `PluginUpdater.indigoPlugin/Contents/Server Plugin/`. The path has a space, so quote it in shell commands. Tests sit in `tests/` folders next to the code they cover. `Contents/Packages/` is installed by Indigo from `requirements.txt` at runtime. It is git-ignored; never commit or edit it.
+
+## Commands
+
+Run these from the repo root. The tools live in the `pluginupdater-dev` conda environment (`conda env create -f environment.yml`); bare `pytest` and `ruff` are not on the PATH.
+
+```sh
+conda run -n pluginupdater-dev pytest          # full suite with coverage
+conda run -n pluginupdater-dev ruff check
+conda run -n pluginupdater-dev ruff format
+```
+
+CI runs `ruff check`, `ruff format --check` and the tests on Linux with Python 3.11 and 3.13. It also fails if `requirements.txt` is out of date.
+
+## Dependencies
+
+- **`requirements.in`** lists the runtime packages the plugin imports directly, with only the version limits it needs. Indigo installs them on users' servers. The plugin installs its own `requests`, even though Indigo ships one, so it never depends on Indigo's version.
+- **`requirements.txt`** is a lockfile generated from `requirements.in`. Never edit it by hand. Regenerate it with `conda run -n pluginupdater-dev scripts/compile-requirements.sh`.
+- **`environment.yml`** is the dev environment: Python, ruff, pytest, pytest-cov, pytest-indigo, uv, gh, gh-stack, plus everything in `requirements.txt`. Dev-only tools go here, never in `requirements.in`. After changing any of these files, run `conda env update -f environment.yml --prune`.
+
+## Code and tests
+
+- **Python 3.11 compatible.** Indigo 2023.2 runs 3.11; 2026.1 runs 3.13.
+- **Keep core logic free of `indigo`.** Version parsing, inventory, sources and update options take plain data and are tested with `tmp_path` and sample data. `plugin.py` wires them to Indigo.
+- **pytest-indigo is the only `indigo` mock.** Don't use `MagicMock` or monkeypatching on `indigo`. Network calls, files and subprocesses are outside its scope; use ordinary test tools for those.
+- **Every test has a one-line docstring** saying what it checks and why.
+- **`spikes/`** is Phase 0 code kept as a record. ruff skips it, and `pytest.toml` names the bundle under test because pytest-indigo would otherwise find two plugins.
+
 ## Working preferences
 
 - **Commits:** one line only, with no body and no `Co-Authored-By` or other attribution trailer. Commit only when asked.
@@ -35,4 +63,4 @@ An Indigo plugin that checks, approves, installs and rolls back plugin updates f
 - **`../Web Server.indigoPlugin`:** Indigo's web server source, version 2022.2.0, older than the server's.
 - **`../indigo-stubs`:** type stubs, incomplete.
 - **`../Plugin Examples`:** Indigo SDK examples.
-- **GitHub CLI:** `gh` is not installed.
+- **GitHub CLI:** `gh` and `gh-stack` are installed in the `pluginupdater-dev` environment only.

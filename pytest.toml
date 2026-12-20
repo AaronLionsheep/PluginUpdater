@@ -1,0 +1,10 @@
+[pytest]
+# spikes/ holds a second plugin bundle, so name the one under test
+indigo_plugin = "PluginUpdater.indigoPlugin"
+testpaths = ["PluginUpdater.indigoPlugin"]
+addopts = [
+    "-v",
+    "-p pytest_cov",
+    "--cov=PluginUpdater.indigoPlugin/Contents/Server Plugin",
+    "--cov-report=term-missing"
+]

@@ -1,0 +1,6 @@
+# Packages the plugin imports directly, with only the version limits it needs.
+# requirements.txt is generated from this file; don't edit it by hand. After changing this file, run from the repo root:
+#   scripts/compile-requirements.sh
+
+# Indigo ships its own requests, but the plugin installs a pinned copy so it doesn't depend on Indigo's version
+requests

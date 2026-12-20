@@ -1,4 +1,9 @@
 .DS_Store
 __pycache__/
 *.pyc
+.coverage
+.pytest_cache
+.ruff_cache
 spikes/results/
+PluginUpdater.indigoPlugin/Contents/Packages
+PluginUpdater.indigoPlugin.zip

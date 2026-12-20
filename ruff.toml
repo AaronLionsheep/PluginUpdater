@@ -1,0 +1,6 @@
+target-version = "py311"
+# Phase 0 spike code is kept as a record, not maintained
+extend-exclude = ["spikes"]
+
+[lint.pep8-naming]
+ignore-names = ["Server Plugin"]

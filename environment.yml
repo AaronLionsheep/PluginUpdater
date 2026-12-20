@@ -1,0 +1,16 @@
+name: pluginupdater-dev
+channels:
+  - conda-forge
+dependencies:
+  - python ~=3.13.0
+  - ruff
+  - pytest >=9
+  - pytest-cov
+  - uv
+  - gh
+  - gh-stack
+  - pip
+  - pip:
+    - -r PluginUpdater.indigoPlugin/Contents/Server\ Plugin/requirements.txt
+    - git+https://github.com/AaronLionsheep/pytest-indigo.git@0.4.1
+    #- -e ../pytest-indigo

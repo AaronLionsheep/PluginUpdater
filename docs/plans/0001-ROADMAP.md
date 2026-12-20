@@ -30,19 +30,20 @@ Phase 0 proves the Indigo assumptions the whole design rests on, with throwaway 
 
 Phase 1 ships a read-only plugin that knows what is installed and what is newer. It cannot change anything, so it is safe to release early and get feedback.
 
-- [ ] Inventory: scan `Plugins/` and `Plugins (Disabled)/`, read each `Info.plist`, and tag running plugins with `getPluginList()`. That call lists enabled plugins only, so the disk scan is what finds disabled ones.
-- [ ] Skip plugins bundled with Indigo, by ID prefix (`com.indigodomo.`, `com.perceptiveautomation.`). Their store matches can be wrong, and `includedWithServer` doesn't mark them all.
-- [ ] Plugin Store source: read `storeName`, `latestCompatibleVers`, `latestCompatibleDownloadURL`, `latestRequiresIndigoVers` and the what's-new text from `indigo.server.getPlugin(id)`.
-- [ ] GitHub source: take the repo from a GitHub download URL where there is one, with a user-editable override list. Use it for the full release list, which the store doesn't give. Check it for every plugin with a known repo, because stable releases often reach GitHub before the store. Accept tags with or without a `v` prefix.
-- [ ] Version parsing: normalize tags into tuples, skip unparseable tags, and exclude drafts and prereleases by default.
-- [ ] When the store's latest and GitHub's latest stable differ, keep both and label each by source ("Plugin Store" and "GitHub"). The event log summary, digest and web UI show both, and the user picks.
-- [ ] Never offer a version older than the installed one. The store can lag behind what is installed.
-- [ ] Classify each update as latest patch, latest minor or latest major. This needs the GitHub release list, because the store reports only its latest version.
-- [ ] Cache GitHub release lists and respect the rate limit of 60 requests per hour unauthenticated.
-- [ ] Check timer in `runConcurrentThread`, with the interval set in plugin preferences.
-- [ ] "Check for updates" action, so native Indigo schedules can drive checks too.
+Each item below is one unit of work that can be tested and checked on the server on its own. The core logic (versions, inventory, sources, update options) is plain Python that doesn't import `indigo`, tested with `tmp_path` and sample data. pytest-indigo tests the `plugin.py` wiring; it still needs `getInstallFolderPath()`, a real `getPluginList()` and the Plugin Store fields on `PluginInfo` (its roadmap section 3a).
+
+- [ ] Project setup, following ShellyNGMQTT: the plugin bundle, a conda `environment.yml` that installs the plugin's `requirements.txt`, `requirements.in` compiled with `uv`, pytest with pytest-indigo, ruff and CI. Done when the empty plugin loads on the server.
+- [ ] Version parsing: normalize versions and tags, with or without a `v` prefix, into tuples, and skip unparseable ones.
+- [ ] Inventory: scan `Plugins/` and `Plugins (Disabled)/`, read each `Info.plist`, and tag enabled plugins with `getPluginList()`. That call lists enabled plugins only, so the disk scan is what finds disabled ones. Skip plugins bundled with Indigo by ID prefix (`com.indigodomo.`, `com.perceptiveautomation.`); their store matches can be wrong, and `includedWithServer` doesn't mark them all. A *Log inventory* menu item writes the result to the event log, for checking on the server.
+- [ ] Plugin Store source: read `storeName`, `latestCompatibleVers`, `latestCompatibleDownloadURL`, `latestRequiresIndigoVers` and the what's-new text from `indigo.server.getPlugin(id)`. If an older Indigo lacks these fields, carry on with GitHub only.
+- [ ] GitHub repository: take the repo from a GitHub download URL where there is one. A *Set GitHub repository* menu item picks an installed plugin, shows its current repo in a text field, and saves the override in plugin preferences.
+- [ ] GitHub releases: fetch each repo's release list with `requests`, installed from the plugin's own `requirements.txt` rather than relying on Indigo's copy. Exclude drafts and prereleases by default. Check every plugin with a known repo, because stable releases often reach GitHub before the store.
+- [ ] Rate limit: cache release lists with ETags, stay within 60 requests per hour unauthenticated, and accept an optional GitHub token in plugin preferences. Never log the token.
+- [ ] Update options: from the installed version, the store's latest and the GitHub releases, work out three targets: latest patch, latest minor and latest major. Never offer a version older than or equal to the installed one; the store can lag behind. The store reports only its latest version, so a plugin without a GitHub repo gets one target. When the store's latest and GitHub's latest stable differ, keep both, labelled "Plugin Store" and "GitHub", and let the user pick.
+- [ ] Check run: one function runs the inventory, both sources and the update options, and saves the result in the plugin's data folder. The device state and summary read it now; Phase 2 uses it to notify only on changes.
+- [ ] Check timer in `runConcurrentThread`, with the interval set in plugin preferences, and a "Check for updates" action so native Indigo schedules can drive checks too.
+- [ ] Log a summary of pending updates to the Indigo event log after each check, showing both sources where they differ.
 - [ ] Expose a pending-update count as a device state for control pages.
-- [ ] Log a summary of pending updates to the Indigo event log after each check.
 
 ## Phase 2 — Notifications
 
